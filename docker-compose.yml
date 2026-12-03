@@ -1,0 +1,133 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: datazoic_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-datazoic_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-datazoic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-datazoic_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-datazoic} -d ${POSTGRES_DB:-datazoic_platform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: datazoic_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    container_name: datazoic_qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  bifrost:
+    image: maximhq/bifrost:latest
+    container_name: datazoic_bifrost
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./bifrost/config.json:/app/data/config.json:ro
+    environment:
+      APP_PORT: "8080"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: datazoic_backend
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-datazoic}:${POSTGRES_PASSWORD:-datazoic_dev_password}@postgres:5432/${POSTGRES_DB:-datazoic_platform}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_USER:-datazoic}:${POSTGRES_PASSWORD:-datazoic_dev_password}@postgres:5432/${POSTGRES_DB:-datazoic_platform}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      QDRANT_HOST: qdrant
+      BIFROST_BASE_URL: http://bifrost:8080/v1
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: datazoic_celery_worker
+    command: celery -A app.data_sync.celery_app worker --loglevel=info --concurrency=4
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-datazoic}:${POSTGRES_PASSWORD:-datazoic_dev_password}@postgres:5432/${POSTGRES_DB:-datazoic_platform}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_USER:-datazoic}:${POSTGRES_PASSWORD:-datazoic_dev_password}@postgres:5432/${POSTGRES_DB:-datazoic_platform}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      QDRANT_HOST: qdrant
+      BIFROST_BASE_URL: http://bifrost:8080/v1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: datazoic_celery_beat
+    command: celery -A app.data_sync.celery_app beat --loglevel=info
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: datazoic_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  qdrant_storage:
+

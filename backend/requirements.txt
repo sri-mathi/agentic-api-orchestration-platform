@@ -1,0 +1,51 @@
+# Web & API
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-multipart==0.0.20
+httpx==0.28.1
+
+# Database & Migrations
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+alembic==1.14.0
+pgvector==0.3.6
+
+# Cache & Background Tasks
+redis==6.2.0
+celery==5.4.0
+
+# Agent Orchestration & LLM
+langgraph==0.2.60
+langgraph-checkpoint-postgres==2.0.10
+langchain-core==0.3.28
+openai==1.58.1
+
+# Retrieval, Embeddings & Reranking
+qdrant-client==1.12.1
+rank-bm25==0.2.2
+sentence-transformers==3.3.1
+numpy==2.2.1
+
+# MCP
+mcp==1.2.0
+
+# Observability & Evaluation
+langfuse==2.57.4
+ragas==0.2.9
+datasets==3.2.0
+
+# Synthetic Data & Utilities
+faker==33.1.0
+structlog==24.4.0
+tenacity==9.0.0
+pyyaml==6.0.2
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+pytest-cov==6.0.0
+asgi-lifespan==2.1.0
+
