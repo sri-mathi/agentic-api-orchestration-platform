@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bifrost
+  namespace: agentic-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bifrost
+  template:
+    metadata:
+      labels:
+        app: bifrost
+    spec:
+      containers:
+        - name: bifrost
+          image: maximhq/bifrost:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: platform-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bifrost
+  namespace: agentic-platform
+spec:
+  selector:
+    app: bifrost
+  ports:
+    - port: 8080
+      targetPort: 8080
+

@@ -1,4 +1,4 @@
-# Datazoic Agentic Platform Architecture & Guardrails
+# Agentic Platform Architecture & Guardrails
 
 ## Dynamic Tool Discovery
 Instead of attaching 100-1,000+ OpenAPI tool definitions to every LLM prompt, the platform uses a 6-stage discovery pipeline:

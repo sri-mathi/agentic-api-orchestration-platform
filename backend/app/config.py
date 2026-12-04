@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     # Application
-    APP_NAME: str = "Datazoic Agentic Tool Orchestration Platform"
+    APP_NAME: str = "Agentic Tool Orchestration Platform"
     APP_ENV: str = "development"
     DEBUG: bool = True
     LOG_LEVEL: str = "INFO"
@@ -25,14 +25,14 @@ class Settings(BaseSettings):
     # PostgreSQL
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str = "datazoic_platform"
-    POSTGRES_USER: str = "datazoic"
-    POSTGRES_PASSWORD: str = "datazoic_dev_password"
+    POSTGRES_DB: str = "agentic_platform"
+    POSTGRES_USER: str = "agentic"
+    POSTGRES_PASSWORD: str = "agentic_dev_password"
     DATABASE_URL: str = (
-        "postgresql+asyncpg://datazoic:datazoic_dev_password@localhost:5432/datazoic_platform"
+        "postgresql+asyncpg://agentic:agentic_dev_password@localhost:5432/agentic_platform"
     )
     DATABASE_SYNC_URL: str = (
-        "postgresql+psycopg2://datazoic:datazoic_dev_password@localhost:5432/datazoic_platform"
+        "postgresql+psycopg2://agentic:agentic_dev_password@localhost:5432/agentic_platform"
     )
 
     # Redis & Celery

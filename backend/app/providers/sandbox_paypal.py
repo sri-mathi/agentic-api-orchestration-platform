@@ -169,7 +169,7 @@ class SandboxPayPalProvider(PaymentProvider):
         invoice_body = {
             "detail": {
                 "currency_code": str(payload.get("currency", "USD")).upper(),
-                "note": payload.get("note", "Created via Datazoic Platform"),
+                "note": payload.get("note", "Created via Agentic Platform"),
             },
             "primary_recipients": [
                 {"billing_info": {"email_address": payload.get("email", "sb-buyer@example.com")}}

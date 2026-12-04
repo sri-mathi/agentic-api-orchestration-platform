@@ -8,7 +8,7 @@ from app.config import get_settings
 settings = get_settings()
 
 celery_app = Celery(
-    "datazoic_worker",
+    "agentic_worker",
     broker=settings.CELERY_BROKER_URL,
     backend=settings.CELERY_RESULT_BACKEND,
     include=[

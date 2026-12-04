@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.analytics import router as analytics_router
 from app.api.chat import router as chat_router
 from app.api.discovery import router as discovery_router
 from app.api.documents import router as documents_router
@@ -57,6 +58,7 @@ app.include_router(chat_router)
 app.include_router(documents_router)
 app.include_router(system_search_router)
 app.include_router(evaluation_router)
+app.include_router(analytics_router)
 
 
 async def check_redis_health() -> dict[str, str | bool]:

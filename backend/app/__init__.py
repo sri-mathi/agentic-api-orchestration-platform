@@ -1,2 +1,2 @@
-"""Datazoic Agentic Tool Orchestration Platform backend package."""
+"""Agentic Tool Orchestration Platform backend package."""
 
