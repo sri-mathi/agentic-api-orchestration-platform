@@ -6,6 +6,8 @@ A scalable hierarchical agentic platform for **100–1,000+ enterprise API tool 
 
 ## Architecture Overview
 
+![Enterprise Architecture](docs/architecture.png)
+
 ```text
 User Request -> FastAPI (/api/chat) -> LangGraph Supervisor (Bifrost 'fast' profile)
   -> Capability Router -> Dynamic Tool Discovery:
