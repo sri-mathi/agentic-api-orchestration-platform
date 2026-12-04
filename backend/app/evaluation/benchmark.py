@@ -143,6 +143,9 @@ class BenchmarkRunner:
         recalls: list[float] = []
         routed_recalls: list[float] = []
         precisions: list[float] = []
+        precisions_at_1: list[float] = []
+        precisions_at_3: list[float] = []
+        oracle_precisions_at_7: list[float] = []
         mrrs: list[float] = []
         ndcgs: list[float] = []
         latencies: list[int] = []
@@ -171,12 +174,18 @@ class BenchmarkRunner:
             r = recall_at_k(retrieved, expected, top_k)
             rr = recall_at_k(routed_retrieved, expected, top_k)
             p = precision_at_k(retrieved, expected, top_k)
+            p1 = precision_at_k(retrieved, expected, 1)
+            p3 = precision_at_k(retrieved, expected, 3)
+            oracle_p7 = min(top_k, len(expected)) / top_k
             m = reciprocal_rank(retrieved, expected)
             n = ndcg_at_k(retrieved, expected, top_k)
 
             recalls.append(r)
             routed_recalls.append(rr)
             precisions.append(p)
+            precisions_at_1.append(p1)
+            precisions_at_3.append(p3)
+            oracle_precisions_at_7.append(oracle_p7)
             mrrs.append(m)
             ndcgs.append(n)
             latencies.append(res["latency_ms"])
@@ -184,7 +193,7 @@ class BenchmarkRunner:
             per_category.setdefault(case["category"], []).append(r)
             routed_per_category.setdefault(case["category"], []).append(rr)
 
-        # Evaluate RAG quality across 3 core documentation questions
+        # Evaluate RAG quality across 9 diverse documentation questions (3 per guide)
         rag = get_rag_service()
         rag_eval_cases = [
             {
@@ -193,14 +202,44 @@ class BenchmarkRunner:
                 "expected_keywords": ["DRAFT", "SENT", "PAID"],
             },
             {
+                "question": "What happens when a PayPal invoice is scheduled or partially paid?",
+                "expected_source": "paypal_invoicing_lifecycle.md",
+                "expected_keywords": ["SCHEDULED", "PARTIALLY_PAID"],
+            },
+            {
+                "question": "Which header prevents duplicate invoices during network retries?",
+                "expected_source": "paypal_invoicing_lifecycle.md",
+                "expected_keywords": ["PayPal-Request-Id", "duplicate"],
+            },
+            {
                 "question": "How do PayPal disputes and capture refunds work?",
                 "expected_source": "paypal_disputes_and_refunds.md",
                 "expected_keywords": ["OPEN", "UNDER_REVIEW", "refund"],
             },
             {
+                "question": "What are the intermediate response states in a PayPal dispute?",
+                "expected_source": "paypal_disputes_and_refunds.md",
+                "expected_keywords": ["WAITING_FOR_SELLER_RESPONSE", "WAITING_FOR_BUYER_RESPONSE", "RESOLVED"],
+            },
+            {
+                "question": "What permissions and rules apply to PayPal capture refunds?",
+                "expected_source": "paypal_disputes_and_refunds.md",
+                "expected_keywords": ["payment:refund", "positive", "approval"],
+            },
+            {
                 "question": "How does dynamic tool discovery work in this platform?",
                 "expected_source": "platform_architecture_guide.md",
                 "expected_keywords": ["BM25", "Qdrant", "Cross-encoder"],
+            },
+            {
+                "question": "How are LLM calls routed through Bifrost and LangGraph?",
+                "expected_source": "platform_architecture_guide.md",
+                "expected_keywords": ["Bifrost", "planner", "LangGraph"],
+            },
+            {
+                "question": "How are financial analytics totals computed safely?",
+                "expected_source": "platform_architecture_guide.md",
+                "expected_keywords": ["PostgreSQL", "currency", "redact"],
             },
         ]
         rag_results: list[dict[str, Any]] = []
@@ -234,6 +273,9 @@ class BenchmarkRunner:
                 "recall_at_k": round(sum(recalls) / len(recalls), 4),
                 "intent_routed_recall_at_k": round(sum(routed_recalls) / len(routed_recalls), 4),
                 "precision_at_k": round(sum(precisions) / len(precisions), 4),
+                "precision_at_1": round(sum(precisions_at_1) / len(precisions_at_1), 4),
+                "precision_at_3": round(sum(precisions_at_3) / len(precisions_at_3), 4),
+                "oracle_precision_at_7": round(sum(oracle_precisions_at_7) / len(oracle_precisions_at_7), 4),
                 "mrr": round(sum(mrrs) / len(mrrs), 4),
                 "ndcg_at_k": round(sum(ndcgs) / len(ndcgs), 4),
                 "avg_discovery_latency_ms": round(sum(latencies) / len(latencies), 2),

@@ -59,7 +59,7 @@ async def test_benchmark_60_queries_and_evaluation_endpoints() -> None:
     assert report["retrieval_metrics"]["mrr"] >= 0.40
     assert report["retrieval_metrics"]["ndcg_at_k"] >= 0.45
     assert report["baseline_comparison"]["context_token_reduction_pct"] > 80.0
-    assert report["rag_metrics"]["cases_evaluated"] == 3
+    assert report["rag_metrics"]["cases_evaluated"] >= 9
     assert report["rag_metrics"]["citation_correctness"] >= 0.66
     assert report["rag_metrics"]["ragas_framework_imported"] is True
 

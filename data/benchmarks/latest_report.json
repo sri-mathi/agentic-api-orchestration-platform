@@ -1,6 +1,6 @@
 {
-  "run_id": "bench-20261204130808",
-  "timestamp": "2026-12-04T13:08:08.111273+00:00",
+  "run_id": "bench-20261204132730",
+  "timestamp": "2026-12-04T13:27:30.833943+00:00",
   "total_queries": 60,
   "top_k": 7,
   "registry_size": 119,
@@ -8,9 +8,12 @@
     "recall_at_k": 0.8333,
     "intent_routed_recall_at_k": 0.75,
     "precision_at_k": 0.4305,
+    "precision_at_1": 0.6,
+    "precision_at_3": 0.475,
+    "oracle_precision_at_7": 0.1524,
     "mrr": 0.6833,
     "ndcg_at_k": 0.7075,
-    "avg_discovery_latency_ms": 607.72,
+    "avg_discovery_latency_ms": 591.75,
     "recall_by_category": {
       "invoices": 0.5833,
       "disputes": 0.8,
@@ -40,11 +43,11 @@
     "context_token_reduction_pct": 97.0
   },
   "rag_metrics": {
-    "cases_evaluated": 3,
+    "cases_evaluated": 9,
     "answer_grounding": 1.0,
     "context_recall": 1.0,
     "citation_correctness": 1.0,
     "ragas_framework_imported": true
   },
-  "total_benchmark_duration_ms": 68442
+  "total_benchmark_duration_ms": 59202
 }

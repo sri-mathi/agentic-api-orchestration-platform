@@ -6,7 +6,12 @@ import pytest
 
 from app.database.connection import AsyncSessionLocal
 from app.execution.executor import UniversalToolExecutor
-from app.execution.guardrails import ApprovalRequiredError, UserContext
+from app.execution.guardrails import (
+    ApprovalRequiredError,
+    PermissionDeniedError,
+    UserContext,
+    ValidationFailedError,
+)
 from app.registry.registry import ToolRegistryService
 
 
@@ -71,4 +76,58 @@ async def test_multi_step_financial_workflows() -> None:
         audit_logs = await executor.execute(sys_exec_tool, {"limit": 5}, ctx_unapproved)
         assert audit_logs["status"] == "SUCCESS"
         assert audit_logs["result"]["count"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_workflow_failure_and_recovery() -> None:
+    """Verify deterministic failure handling and recovery across RBAC, validation, and idempotency."""
+    async with AsyncSessionLocal() as db:
+        reg = ToolRegistryService(db)
+        executor = UniversalToolExecutor(db)
+        create_tool = await reg.get_tool("paypal_create_invoice")
+        sys_exec_tool = await reg.get_tool("system_search_executions")
+
+        # 1. RBAC permission denial -> recovery with granted permission
+        ctx_no_perm = UserContext(
+            user_id="user_123",
+            tenant_id="default",
+            permissions=["invoice:read"],
+            approved=True,
+        )
+        with pytest.raises(PermissionDeniedError):
+            await executor.execute(create_tool, {"customer_id": "customer_123", "amount": 25.0}, ctx_no_perm)
+
+        # 2. Schema validation failure (missing required field / bad type) -> recovery with valid args
+        idem_key = f"wf-rec-{uuid4().hex[:8]}"
+        ctx_valid = UserContext(
+            user_id="user_123",
+            tenant_id="default",
+            permissions=["invoice:create", "invoice:read", "audit:read"],
+            approved=True,
+            idempotency_key=idem_key,
+        )
+        with pytest.raises(ValidationFailedError):
+            await executor.execute(create_tool, {"customer_id": "customer_123", "amount": "not-a-number"}, ctx_valid)
+
+        # 3. Retry with valid payload succeeds, and duplicate replay with same idempotency_key returns same invoice
+        first_run = await executor.execute(
+            create_tool, {"customer_id": "customer_123", "amount": 25.0, "currency": "USD"}, ctx_valid
+        )
+        assert first_run["status"] == "SUCCESS"
+        replay_run = await executor.execute(
+            create_tool, {"customer_id": "customer_123", "amount": 25.0, "currency": "USD"}, ctx_valid
+        )
+        assert replay_run["status"] == "SUCCESS"
+        assert replay_run["result"]["id"] == first_run["result"]["id"]
+
+        # 4. Audit log captures both blocked/failed attempts and successful recovery
+        ctx_audit = UserContext(
+            user_id="user_123",
+            tenant_id="default",
+            permissions=["audit:read"],
+            approved=True,
+        )
+        audit = await executor.execute(sys_exec_tool, {"tool_id": "paypal_create_invoice", "limit": 10}, ctx_audit)
+        assert audit["status"] == "SUCCESS"
+        assert audit["result"]["count"] >= 2
 
