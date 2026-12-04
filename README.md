@@ -62,13 +62,14 @@ PAYPAL_ENV=MOCK HF_HUB_OFFLINE=1 ./.venv/bin/pytest tests/ -v
 
 ## Measured Benchmark Results (60 Curated Queries)
 
-Full reproducible results are in [EVALUATION_REPORT.md](EVALUATION_REPORT.md) and [SOLUTION_ARCHITECTURE.md](SOLUTION_ARCHITECTURE.md).
+Full reproducible results and architecture docs are in [EVALUATION_REPORT.md](EVALUATION_REPORT.md), [SOLUTION_ARCHITECTURE.md](SOLUTION_ARCHITECTURE.md), and [SOLUTION_BLUEPRINT.md](SOLUTION_BLUEPRINT.md).
 
 | Metric | 119 Tools (PayPal + Internal) | 1,050 Tools (Multi-Service Scale) |
 | :--- | :--- | :--- |
 | **Recall@7** | `0.8333` | `0.8` |
-| **Precision@1 / @3 / @7** | `0.6` / `0.475` / `0.4305` | `0.6` / `0.4694` / `0.4295` |
-| **Oracle Precision@7 Ceiling** | `0.1524` | `0.1524` |
+| **Precision@1 / @3** | `0.6` / `0.475` | `0.6` / `0.4694` |
+| **Shortlist Precision (confidence-pruned)** | `0.4305` (`avg K=3.57`) | `0.4295` (`avg K=3.33`) |
+| **Unpruned K=7 Oracle Ceiling** | `0.1524` | `0.1524` |
 | **MRR / NDCG@7** | `0.6833` / `0.7075` | `0.6736` / `0.692` |
 | **Warm Latency (p50 / p95)** | `562.82 ms` / `670.93 ms` | `493.05 ms` / `623.42 ms` |
 | **10x Concurrent Throughput** | `—` | **`2.12 req/s`** |
