@@ -19,6 +19,8 @@ from app.execution.guardrails import (
 )
 from app.providers.factory import get_payment_provider
 from app.providers.service_registry import ServiceProviderRegistry
+from app.rag.pipeline import get_rag_service
+from app.tools.system_search import SystemSearchService
 
 
 class UniversalToolExecutor:
@@ -253,61 +255,34 @@ class UniversalToolExecutor:
             }
 
         if tid == "system_search_tools":
-            stmt = select(ToolRegistryEntry).where(ToolRegistryEntry.enabled.is_(True))
-            if arguments.get("category"):
-                stmt = stmt.where(ToolRegistryEntry.category == arguments["category"])
-            if arguments.get("executable_only"):
-                stmt = stmt.where(ToolRegistryEntry.executable.is_(True))
-            if arguments.get("query"):
-                q = f"%{arguments['query']}%"
-                stmt = stmt.where(
-                    ToolRegistryEntry.name.ilike(q) | ToolRegistryEntry.description.ilike(q)
-                )
-            rows = (await self.db.execute(stmt.limit(20))).scalars().all()
-            return {
-                "tools": [
-                    {
-                        "tool_id": r.tool_id,
-                        "name": r.name,
-                        "service": r.service,
-                        "category": r.category,
-                        "execution_status": r.execution_status,
-                        "execution_mode": r.execution_mode,
-                        "required_permissions": r.required_permissions,
-                    }
-                    for r in rows
-                ]
-            }
+            svc = SystemSearchService(self.db)
+            tools = await svc.search_available_tools(
+                query=arguments.get("query"),
+                category=arguments.get("category"),
+                service=arguments.get("service"),
+                executable_only=bool(arguments.get("executable_only", False)),
+                tenant_id=user_context.tenant_id,
+                permissions=user_context.permissions,
+            )
+            return {"tools": tools, "count": len(tools)}
 
         if tid == "system_search_executions":
-            stmt = select(ToolExecution).where(ToolExecution.tenant_id == user_context.tenant_id)
-            if arguments.get("tool_id"):
-                stmt = stmt.where(ToolExecution.tool_id == arguments["tool_id"])
-            if arguments.get("status"):
-                stmt = stmt.where(ToolExecution.status == str(arguments["status"]).upper())
-            limit = min(50, max(1, int(arguments.get("limit", 10))))
-            rows = (
-                await self.db.execute(stmt.order_by(ToolExecution.created_at.desc()).limit(limit))
-            ).scalars().all()
-            return {
-                "executions": [
-                    {
-                        "id": r.id,
-                        "tool_id": r.tool_id,
-                        "status": r.status,
-                        "duration_ms": r.duration_ms,
-                        "error_message": r.error_message,
-                        "created_at": r.created_at.isoformat(),
-                    }
-                    for r in rows
-                ]
-            }
+            svc = SystemSearchService(self.db)
+            executions = await svc.search_execution_logs(
+                tenant_id=user_context.tenant_id,
+                permissions=user_context.permissions,
+                tool_id=arguments.get("tool_id"),
+                status=arguments.get("status"),
+                limit=int(arguments.get("limit", 10)),
+            )
+            return {"executions": executions, "count": len(executions)}
 
         if tid == "rag_query_docs":
-            return {
-                "status": "rag_ready_in_phase_6",
-                "query": arguments.get("query", ""),
-                "citations": [],
-            }
+            rag = get_rag_service()
+            return await rag.query(
+                str(arguments.get("query", "")),
+                permissions=user_context.permissions,
+                trace_id=user_context.correlation_id,
+            )
 
         raise ExecutionBlockedError(f"Unknown internal tool '{tid}'")

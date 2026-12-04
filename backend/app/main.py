@@ -8,7 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.chat import router as chat_router
 from app.api.discovery import router as discovery_router
+from app.api.documents import router as documents_router
 from app.api.paypal_webhooks import router as webhooks_router
+from app.api.system_search import router as system_search_router
 from app.api.tools import router as tools_router
 from app.config import get_settings
 from app.database.connection import async_engine, check_db_health
@@ -51,6 +53,8 @@ app.include_router(webhooks_router)
 app.include_router(tools_router)
 app.include_router(discovery_router)
 app.include_router(chat_router)
+app.include_router(documents_router)
+app.include_router(system_search_router)
 
 
 async def check_redis_health() -> dict[str, str | bool]:

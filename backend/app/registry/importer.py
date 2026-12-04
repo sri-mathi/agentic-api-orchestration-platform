@@ -49,6 +49,15 @@ IMPLEMENTED_HANDLERS: dict[tuple[str, str, str], dict[str, Any]] = {
         "risk_level": "low",
         "requires_approval": False,
         "permissions": ["dispute:read"],
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "customer_ref": {"type": "string", "description": "Customer reference e.g. user_123 or customer_123"},
+                "status": {"type": "string", "description": "Dispute status filter e.g. OPEN, RESOLVED, UNDER_REVIEW"},
+                "page": {"type": "integer", "description": "Page number"},
+                "page_size": {"type": "integer", "description": "Items per page"},
+            },
+        },
     },
     ("paypal", "GET", "/v1/customer/disputes/{id}"): {
         "tool_id": "paypal_get_dispute",
