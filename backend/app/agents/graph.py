@@ -90,7 +90,7 @@ class AgentOrchestrator:
                 "response": (
                     f"Approval required before executing '{state.get('selected_tool_id')}' "
                     f"with arguments {json.dumps(state.get('tool_arguments') or {})}. "
-                    "Resubmit with approved=true to proceed."
+                    "Awaiting explicit human approval before executing."
                 ),
             }
 

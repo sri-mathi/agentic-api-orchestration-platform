@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -240,12 +241,13 @@ async def run_scale_comparison() -> dict[str, Any]:
     combined = {"scale_119": report_119, "scale_1050": report_1050, "performance": repeated_perf}
 
     # Write reproducible EVALUATION_REPORT.md
+    cat_counts = Counter(c["category"] for c in cases)
     root_dir = Path(__file__).resolve().parents[2]
     md = f"""# Reproducible Evaluation & Scalability Report
 
 **Generated:** {report_119["timestamp"]}  
 **Benchmark Suite:** `data/benchmarks/benchmark_queries.json` ({report_119["total_queries"]} curated queries)  
-**Top-K Bound to LLM:** `K = 7` (confidence-filtered at `0.01`)
+**Top-K Bound to LLM:** `K = 7` (confidence-filtered at `0.01`, `executable_only=False` across all `119` enabled tools)
 
 ---
 
@@ -257,15 +259,15 @@ async def run_scale_comparison() -> dict[str, Any]:
 | **Intent-Routed Recall@7** | `{report_119["retrieval_metrics"].get("intent_routed_recall_at_k", "-")}` | `—` |
 | **Precision@1** | `{report_119["retrieval_metrics"]["precision_at_1"]}` | `{report_1050["precision_at_1"]}` |
 | **Precision@3** | `{report_119["retrieval_metrics"]["precision_at_3"]}` | `{report_1050["precision_at_3"]}` |
-| **Precision@7** | `{report_119["retrieval_metrics"]["precision_at_k"]}` | `{report_1050["precision_at_k"]}` |
-| **Oracle Precision@7 Ceiling** | `{report_119["retrieval_metrics"]["oracle_precision_at_7"]}` | `{report_1050["oracle_precision_at_7"]}` |
+| **Shortlist Precision (confidence-pruned)** | `{report_119["retrieval_metrics"]["precision_at_k"]}` (`avg K={report_119["baseline_comparison"]["dynamic_top_k_tools_per_prompt"]}`) | `{report_1050["precision_at_k"]}` (`avg K={round(avg_top_k_1050, 2)}`) |
+| **Unpruned K=7 Oracle Ceiling** | `{report_119["retrieval_metrics"]["oracle_precision_at_7"]}` | `{report_1050["oracle_precision_at_7"]}` |
 | **MRR** | `{report_119["retrieval_metrics"]["mrr"]}` | `{report_1050["mrr"]}` |
 | **NDCG@7** | `{report_119["retrieval_metrics"]["ndcg_at_k"]}` | `{report_1050["ndcg_at_k"]}` |
-| **Baseline Prompt Schema Tokens** | `{report_119["baseline_comparison"]["estimated_baseline_schema_tokens"]:,}` | `{report_1050["estimated_baseline_schema_tokens"]:,}` |
+| **Est. Baseline Schema Tokens (`~180 × N`)** | `{report_119["baseline_comparison"]["estimated_baseline_schema_tokens"]:,}` | `{report_1050["estimated_baseline_schema_tokens"]:,}` |
 | **Dynamic Top-K Schema Tokens** | `{report_119["baseline_comparison"]["estimated_dynamic_schema_tokens"]:,}` | `{report_1050["estimated_dynamic_schema_tokens"]:,}` |
 | **Context Token Reduction** | **`{report_119["baseline_comparison"]["context_token_reduction_pct"]}%`** | **`{report_1050["context_token_reduction_pct"]}%`** |
 
-> **Why Precision@7 is bounded:** Each benchmark query has an average of `1.067` expected tools, so an unconditional `K=7` list has a theoretical **Oracle Precision@7 ceiling of `{report_119["retrieval_metrics"]["oracle_precision_at_7"]}`**. Confidence filtering (`rerank_score >= 0.01`) prunes irrelevant tail candidates, lifting actual `Precision@7` above the fixed-K ceiling while preserving `Recall@7`.
+> **Why Shortlist Precision exceeds the unpruned K=7 Oracle Ceiling:** Each benchmark query averages `1.067` expected tools, so an unpruned `K=7` list is mathematically capped at **`{report_119["retrieval_metrics"]["oracle_precision_at_7"]}`**. Confidence filtering (`rerank_score >= 0.01`) prunes irrelevant tail candidates (`avg K = {report_119["baseline_comparison"]["dynamic_top_k_tools_per_prompt"]}` at 119 tools; `{round(avg_top_k_1050, 2)}` at 1,050 tools), lifting returned shortlist precision to **`{report_119["retrieval_metrics"]["precision_at_k"]}` / `{report_1050["precision_at_k"]}`**.
 
 ---
 
@@ -281,10 +283,10 @@ async def run_scale_comparison() -> dict[str, Any]:
 
 ## 3. Recall@7 by Category (119-Tool Registry)
 
-| Category | Recall@7 |
-| :--- | :--- |
+| Category | Queries (`n`) | Recall@7 |
+| :--- | :--- | :--- |
 """ + "\n".join(
-        f"| `{cat}` | `{score}` |"
+        f"| `{cat}` | `{cat_counts.get(cat, 0)}` | `{score}` |"
         for cat, score in report_119["retrieval_metrics"]["recall_by_category"].items()
     ) + f"""
 
