@@ -1,5 +1,26 @@
 "use client";
 import { useRef, useState } from "react";
+
+function renderFormattedText(text: string) {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-slate-800 px-1.5 py-0.5 text-sm text-sky-300">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
 import {
   Bot,
   CheckCircle2,
@@ -274,7 +295,7 @@ export function AgentChatTab() {
 
                   {/* Answer Text */}
                   <div className="whitespace-pre-wrap text-base leading-relaxed text-slate-100">
-                    {turn.text}
+                    {renderFormattedText(turn.text)}
                   </div>
 
                   {/* Expandable Trace & Retrieval Inspector */}
