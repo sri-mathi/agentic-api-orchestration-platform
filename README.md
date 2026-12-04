@@ -8,22 +8,6 @@ A scalable hierarchical agentic platform for **100–1,000+ enterprise API tool 
 
 ![Enterprise Architecture](docs/architecture.png)
 
-```text
-User Request -> FastAPI (/api/chat) -> LangGraph Supervisor (Bifrost 'fast' profile)
-  -> Capability Router -> Dynamic Tool Discovery:
-       [PostgreSQL Metadata/RBAC Filter]
-       -> [BM25 Keyword] + [Qdrant Vector Search (BAAI/bge-small-en-v1.5)]
-       -> [Merge + Dedup] -> [Cross-Encoder Reranker (ms-marco-MiniLM-L-6-v2)]
-       -> [Top-K Selection (<= 7 tools) + Confidence Fallback]
-  -> Execution Planner (Bifrost 'planner' profile, ONLY Top-K schemas bound)
-  -> Deterministic Guardrails (Pydantic, RBAC, Tenant Isolation, Risk/Human Approval)
-  -> UniversalToolExecutor:
-       ├─ custom_adapter -> MockPayPalProvider (SYNTHETIC) / SandboxPayPalProvider (OAuth 2.0)
-       ├─ generic_rest   -> GenericRestExecutor -> ServiceProviderRegistry
-       └─ internal       -> Deterministic SQL Analytics | RAG Pipeline | System Search
-  -> Redacted Audit (tool_executions) + Langfuse v5 OpenTelemetry Trace
-```
-
 ---
 
 ## Quick Start (Local Development)
