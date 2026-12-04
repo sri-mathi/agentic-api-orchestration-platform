@@ -147,7 +147,7 @@ class MockPayPalProvider(PaymentProvider):
                 status_code=404,
             )
 
-        amount = Decimal(str(payload["amount"]))
+        amount = Decimal(str(payload["amount"])).quantize(Decimal("0.01"))
         if amount <= 0:
             raise ProviderError("Invoice amount must be positive", code="INVALID_AMOUNT", status_code=400)
 

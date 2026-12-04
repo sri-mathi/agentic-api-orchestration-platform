@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.chat import router as chat_router
 from app.api.discovery import router as discovery_router
 from app.api.paypal_webhooks import router as webhooks_router
 from app.api.tools import router as tools_router
@@ -49,6 +50,7 @@ app.add_middleware(
 app.include_router(webhooks_router)
 app.include_router(tools_router)
 app.include_router(discovery_router)
+app.include_router(chat_router)
 
 
 async def check_redis_health() -> dict[str, str | bool]:
