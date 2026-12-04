@@ -18,7 +18,7 @@ When an LLM is given 100–1,000+ tool definitions directly in its prompt:
 ### The Solution
 Our platform decouples **tool storage**, **tool discovery**, **LLM routing**, and **controlled execution**:
 - **PostgreSQL** acts as the canonical **Universal Tool Registry** (`119+` tools with lifecycle states: `registered`, `testing`, `implemented`, `disabled`).
-- **6-Stage Hybrid Dynamic Discovery** (Metadata/RBAC Filter → BM25 → Qdrant Vector Search → Merge/Dedup → Cross-Encoder Reranking → Top-K) narrows the full catalog down to **≤ 7 tools** per request (**97.14% schema token reduction**).
+- **6-Stage Hybrid Dynamic Discovery** (Metadata/RBAC Filter → BM25 → Qdrant Vector Search → RRF Merge/Dedup → Cross-Encoder Reranking → Top-K) narrows the full catalog down to **≤ 7 tools** per request (**97.0% token reduction at 119 tools; 99.68% at 1,050 tools**).
 - **LangGraph** manages typed workflow state, conditional routing, argument validation, and human-in-the-loop approval.
 - **Bifrost** serves as the centralized LLM Gateway (Groq / Ollama / OpenAI / Anthropic / Gemini) with profile-based routing and automatic fallback.
 - **UniversalToolExecutor** routes between `generic_rest` (metadata-driven HTTP for any OpenAPI spec), `custom_adapter` (Mock/Sandbox PayPal business logic), and `internal` (deterministic SQL Analytics, RAG Pipeline, System Search).
@@ -87,8 +87,8 @@ The agent is structured as a deterministic, inspectable **8-node LangGraph `Stat
 1. **PostgreSQL Metadata & RBAC Pre-Filter:** Excludes `disabled` tools, enforces `tenant_scope`, and filters by caller permissions and optional `service`/`category` hints.
 2. **BM25 Keyword Retrieval (`rank_bm25`):** CamelCase/snake_case-aware tokenizer over `tool_id`, `name`, `endpoint`, `description`, and parameter names. Excels at exact endpoint/identifier matches.
 3. **Vector Semantic Retrieval (Qdrant + `BAAI/bge-small-en-v1.5`):** 384-dim cosine similarity search in the dedicated `tool_definitions` collection. Excels at natural-language intent matching.
-4. **Candidate Merge & Deduplication:** Combines top-20 BM25 + top-20 Vector hits (`hybrid_score = 0.5 * bm25 + 0.5 * vector`) while preserving individual scores for the **Discovery Visualizer**.
-5. **Cross-Encoder Reranking (`cross-encoder/ms-marco-MiniLM-L-6-v2`):** Jointly scores `(user_query, tool_text)` pairs with sigmoid normalization (`[0, 1]`) to separate closely related endpoints.
+4. **Candidate Merge & Deduplication (RRF + Hybrid):** Combines top-30 BM25 + top-30 Vector hits using Reciprocal Rank Fusion (`rrf / max_rrf`) and weighted hybrid scoring (`0.4 * bm25 + 0.4 * vector + 0.2 * rrf_norm`), preserving individual scores for the **Discovery Visualizer**.
+5. **Cross-Encoder Reranking (`cross-encoder/ms-marco-MiniLM-L-6-v2`):** Jointly scores the top-30 merged `(user_query, tool_text)` pairs with sigmoid normalization (`[0, 1]`) to separate closely related endpoints.
 6. **Top-K & Confidence Fallback:** Selects up to `top_k` (`7`) tools above `confidence_threshold`. If restrictive filters cause low confidence, it automatically broadens; if still below threshold, it requests clarification instead of guessing.
 
 ---
@@ -140,7 +140,7 @@ All guardrails execute in **deterministic Python code**—never relying on LLM p
 | :--- | :--- | :--- | :--- |
 | **Orchestration** | **LangGraph** | CrewAI / Linear LangChain | Explicit typed state, conditional edges, deterministic validation/approval pauses, and checkpointing. Trade-off: more upfront graph definition than a ReAct loop, but far higher predictability and auditability. |
 | **LLM Gateway** | **Bifrost** | Direct OpenAI/Groq SDKs | Centralized multi-provider routing (Groq, Ollama, OpenAI, Claude, Gemini), virtual-key governance, and automatic fallback. Trade-off: adds a local/container hop (`http://localhost:8080/v1`), mitigated by in-process fallback when offline. |
-| **Tool Discovery** | **BM25 + Qdrant + Cross-Encoder** | Pure Vector Search or Full-Prompt | Combines exact keyword/endpoint matching (BM25) with semantic recall (Qdrant) and joint query-tool precision (Cross-Encoder). Trade-off: ~360–380 ms discovery latency vs ~10 ms static binding, offset by eliminating ~20,800 prompt tokens. |
+| **Tool Discovery** | **BM25 + Qdrant + RRF + Cross-Encoder** | Pure Vector Search or Full-Prompt | Combines exact keyword/endpoint matching (BM25) with semantic recall (Qdrant), RRF rank fusion, and joint query-tool precision (Cross-Encoder). Trade-off: ~493–563 ms warm p50 discovery latency vs ~10 ms static binding, offset by eliminating ~20,778 tokens at 119 tools (~188,400 tokens at 1,050 tools). |
 | **Analytics** | **Parameterized SQLAlchemy SQL** | LLM-generated Text-to-SQL | Zero SQL-injection or arithmetic hallucination risk; explicit currency grouping (`USD`, `EUR`, `GBP`). Trade-off: requires predefined analytics templates rather than ad-hoc schema queries. |
 | **Observability** | **Langfuse v5 (OpenTelemetry)** | Custom log files only | Native nested `AGENT` / `GENERATION` / `RETRIEVER` / `GUARDRAIL` / `TOOL` spans, session grouping, token/cost tracking, and built-in `mask` callback. |
 
@@ -163,16 +163,20 @@ All guardrails execute in **deterministic Python code**—never relying on LLM p
 
 ## 7. Measured Verification & Benchmark Results
 
-All results below were directly executed and measured against the running platform:
+All results below were directly executed and measured against the running platform (reproducible via `backend/scripts/run_scalability_benchmark.py` and `EVALUATION_REPORT.md`):
 
-- **Automated Test Suite:** `25 passed in 64.64s` (`tests/test_health.py` through `tests/test_phase8_e2e.py`).
-- **60-Query Benchmark (`data/benchmarks/latest_report.json`):**
-  - **Registry Size:** `119` tools (`115` PayPal OpenAPI + `4` internal)
-  - **Unfiltered Recall@7:** `0.65` (`disputes: 0.80`, `refunds: 1.00`, `safety: 1.00`, `transactions: 0.75`)
-  - **MRR / NDCG@7:** `0.5333` / `0.5493`
-  - **Avg Discovery Latency:** `363.5 ms`
-  - **Context Token Reduction:** `119` tools (`~21,420` tokens) → **`3.4` tools/prompt (`~612` tokens) = `97.14%` reduction**
-  - **RAG Quality (`ragas`):** `answer_grounding: 1.0`, `context_recall: 1.0`, `citation_correctness: 1.0`
+- **Automated Test Suite:**
+  - Core Phases 1–8 (`tests/test_health.py` through `tests/test_phase8_e2e.py`): `25 passed in 64.64s`.
+  - Phase 9 Chained Multi-Step Workflows & Failure/Recovery (`tests/test_phase9_workflows_scale.py`): `2 passed in 1.21s` (3 chained financial workflows + RBAC denial, schema validation, idempotency replay, and audit log recovery).
+  - Discovery & Observability/Eval (`tests/test_phase4_discovery.py` + `tests/test_phase7_observability_eval.py`): `6 passed` (including expanded 9-case RAG evaluation).
+- **60-Query Scalability Benchmark (`119` Tools vs. `1,050` Tools, `data/benchmarks/latest_report.json`):**
+  - **119 Tools (PayPal + Internal):** `Recall@7 = 0.8333` (`analytics: 1.0`, `rag: 1.0`, `refunds: 1.0`, `safety: 1.0`, `disputes: 0.8`, `transactions: 0.75`), `Precision@1 = 0.6`, `Precision@3 = 0.475`, `Precision@7 = 0.4305` (vs. `0.1524` fixed-K Oracle ceiling), `MRR = 0.6833`, `NDCG@7 = 0.7075`, **`97.0%` token reduction** (`21,420` → `642` tokens).
+  - **1,050 Tools (Multi-Service Scale):** `Recall@7 = 0.8`, `Precision@1 = 0.6`, `Precision@3 = 0.4694`, `Precision@7 = 0.4295`, `MRR = 0.6736`, `NDCG@7 = 0.692`, **`99.68%` token reduction** (`189,000` → `600` tokens).
+- **Repeated & Concurrent Latency (`2x60` warm passes + `10` concurrent workers):**
+  - **119 Tools (warm):** `mean = 564.0 ms`, `p50 = 562.82 ms`, `p95 = 670.93 ms`, `p99 = 750.22 ms`.
+  - **1,050 Tools (warm):** `mean = 473.45 ms`, `p50 = 493.05 ms`, `p95 = 623.42 ms`, `p99 = 661.35 ms`.
+  - **1,050 Tools (`10` concurrent):** **`2.12 req/s`**, `p50 = 2593.68 ms`, `p95 = 4877.87 ms`.
+- **Expanded RAG Quality (`ragas` + Grounding, `9` cases):** `answer_grounding: 1.0`, `context_recall: 1.0`, `citation_correctness: 1.0`.
 - **Live Integrations Verified:**
   - **PayPal Sandbox OAuth 2.0 & GenericRestExecutor:** `GET /v1/notifications/webhooks` promoted `registered → testing` and executed live against `api-m.sandbox.paypal.com` (`SUCCESS` in `2767 ms`).
   - **Bifrost Gateway:** Live completion via `groq/qwen/qwen3.8-27b` (`448 ms`).

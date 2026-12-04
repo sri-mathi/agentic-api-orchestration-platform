@@ -61,11 +61,25 @@ PAYPAL_ENV=MOCK HF_HUB_OFFLINE=1 ./.venv/bin/pytest tests/ -v
 ---
 
 ## Measured Benchmark Results (60 Curated Queries)
-- **Registry Size:** `119` tools (`115` PayPal OpenAPI + `4` internal)
-- **Recall@7:** `0.65` (unfiltered across all 119 tools)
-- **MRR / NDCG@7:** `0.5333` / `0.5493`
-- **Context Reduction vs Baseline:** `119` tools (`~21,420` schema tokens) → `3.4` tools/prompt (`~612` tokens) = **`97.14%` token reduction**
-- **RAG Quality (`ragas`):** `answer_grounding: 1.0`, `context_recall: 1.0`, `citation_correctness: 1.0`
+
+Full reproducible results are in [EVALUATION_REPORT.md](EVALUATION_REPORT.md) and [SOLUTION_ARCHITECTURE.md](SOLUTION_ARCHITECTURE.md).
+
+| Metric | 119 Tools (PayPal + Internal) | 1,050 Tools (Multi-Service Scale) |
+| :--- | :--- | :--- |
+| **Recall@7** | `0.8333` | `0.8` |
+| **Precision@1 / @3 / @7** | `0.6` / `0.475` / `0.4305` | `0.6` / `0.4694` / `0.4295` |
+| **Oracle Precision@7 Ceiling** | `0.1524` | `0.1524` |
+| **MRR / NDCG@7** | `0.6833` / `0.7075` | `0.6736` / `0.692` |
+| **Warm Latency (p50 / p95)** | `562.82 ms` / `670.93 ms` | `493.05 ms` / `623.42 ms` |
+| **10x Concurrent Throughput** | `—` | **`2.12 req/s`** |
+| **Context Token Reduction** | **`97.0%`** (`21,420` → `642` tokens) | **`99.68%`** (`189,000` → `600` tokens) |
+
+- **Expanded RAG Quality (`ragas`, 9 cases):** `answer_grounding: 1.0`, `context_recall: 1.0`, `citation_correctness: 1.0`
+- **Reproduce Benchmark & Report:**
+  ```bash
+  cd backend
+  PYTHONPATH=. PAYPAL_ENV=MOCK HF_HUB_OFFLINE=1 ./.venv/bin/python scripts/run_scalability_benchmark.py
+  ```
 
 ---
 
