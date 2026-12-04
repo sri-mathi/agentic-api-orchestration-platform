@@ -22,6 +22,7 @@ from app.execution.guardrails import (
 )
 from app.execution.validator import validate_arguments_against_schema
 from app.llm_gateway.bifrost_client import BifrostClient
+from app.observability.langfuse import get_observability_tracker
 from app.registry.registry import ToolRegistryService
 
 
@@ -184,8 +185,12 @@ class AgentOrchestrator:
         return graph.compile(checkpointer=self.checkpointer)
 
     async def run(self, db: AsyncSession, initial_state: AgentState) -> AgentState:
-        """Invoke the compiled LangGraph workflow with thread checkpointing."""
+        """Invoke the compiled LangGraph workflow with thread checkpointing and Langfuse trace."""
+        start = time.perf_counter()
         compiled = self.build_graph(db)
         config = {"configurable": {"thread_id": initial_state["conversation_id"]}}
-        return await compiled.ainvoke(initial_state, config=config)
+        final_state = await compiled.ainvoke(initial_state, config=config)
+        total_ms = int((time.perf_counter() - start) * 1000)
+        get_observability_tracker().record_agent_trace(dict(final_state), total_ms=total_ms)
+        return final_state
 

@@ -1,0 +1,50 @@
+{
+  "run_id": "bench-20261204111040",
+  "timestamp": "2026-12-04T11:10:40.305771+00:00",
+  "total_queries": 60,
+  "top_k": 7,
+  "registry_size": 119,
+  "retrieval_metrics": {
+    "recall_at_k": 0.65,
+    "intent_routed_recall_at_k": 0.6333,
+    "precision_at_k": 0.3252,
+    "mrr": 0.5333,
+    "ndcg_at_k": 0.5493,
+    "avg_discovery_latency_ms": 357.67,
+    "recall_by_category": {
+      "invoices": 0.5833,
+      "disputes": 0.8,
+      "refunds": 1.0,
+      "transactions": 0.75,
+      "analytics": 0.5,
+      "rag": 0.25,
+      "system_search": 0.6667,
+      "safety": 1.0
+    },
+    "intent_routed_recall_by_category": {
+      "invoices": 0.5833,
+      "disputes": 0.8,
+      "refunds": 0.8333,
+      "transactions": 0.75,
+      "analytics": 0.5,
+      "rag": 0.25,
+      "system_search": 0.6667,
+      "safety": 1.0
+    }
+  },
+  "baseline_comparison": {
+    "full_registry_tools_per_prompt": 119,
+    "dynamic_top_k_tools_per_prompt": 3.4,
+    "estimated_baseline_schema_tokens": 21420,
+    "estimated_dynamic_schema_tokens": 612,
+    "context_token_reduction_pct": 97.14
+  },
+  "rag_metrics": {
+    "cases_evaluated": 3,
+    "answer_grounding": 1.0,
+    "context_recall": 1.0,
+    "citation_correctness": 1.0,
+    "ragas_framework_imported": true
+  },
+  "total_benchmark_duration_ms": 48692
+}

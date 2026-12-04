@@ -1,0 +1,486 @@
+[
+  {
+    "id": "bench_001",
+    "query": "Create and send an invoice for $50 to customer_123",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_002",
+    "query": "Send a $120 USD invoice to customer_123",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_003",
+    "query": "Generate a new PayPal invoice for $75",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_004",
+    "query": "Bill customer_123 $200 via PayPal invoice",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_005",
+    "query": "List all invoices in PayPal",
+    "expected_tools": [
+      "paypal_list_invoices"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_006",
+    "query": "Show recent invoices for customer_123",
+    "expected_tools": [
+      "paypal_list_invoices"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_007",
+    "query": "Fetch all sent and paid invoices",
+    "expected_tools": [
+      "paypal_list_invoices"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_008",
+    "query": "Get details for invoice INV2-SYN-000001",
+    "expected_tools": [
+      "paypal_get_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_009",
+    "query": "Retrieve invoice details by invoice ID",
+    "expected_tools": [
+      "paypal_get_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_010",
+    "query": "Look up a specific PayPal invoice",
+    "expected_tools": [
+      "paypal_get_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_011",
+    "query": "Create a draft invoice for $99.50",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_012",
+    "query": "View invoice status and line items",
+    "expected_tools": [
+      "paypal_get_invoice",
+      "paypal_list_invoices"
+    ],
+    "category": "invoices"
+  },
+  {
+    "id": "bench_013",
+    "query": "Find open disputes associated with customer user_123",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_014",
+    "query": "Show open disputes for user_123",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_015",
+    "query": "Is there a dispute open from user_123?",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_016",
+    "query": "List all customer chargebacks and disputes",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_017",
+    "query": "Check open PayPal disputes",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_018",
+    "query": "Get details for dispute PP-D-SYN-00001",
+    "expected_tools": [
+      "paypal_get_dispute"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_019",
+    "query": "Show dispute details by dispute ID",
+    "expected_tools": [
+      "paypal_get_dispute"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_020",
+    "query": "Inspect a specific customer dispute",
+    "expected_tools": [
+      "paypal_get_dispute"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_021",
+    "query": "List disputes waiting for seller response",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_022",
+    "query": "Retrieve dispute reason and status",
+    "expected_tools": [
+      "paypal_get_dispute",
+      "paypal_list_disputes"
+    ],
+    "category": "disputes"
+  },
+  {
+    "id": "bench_023",
+    "query": "Refund captured payment PAY-SYN-000001",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_024",
+    "query": "Issue a partial refund of $25 on capture",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_025",
+    "query": "Refund a customer payment in PayPal",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_026",
+    "query": "Process a refund for a captured transaction",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_027",
+    "query": "Reverse a captured payment with a refund",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_028",
+    "query": "Show details for a PayPal refund",
+    "expected_tools": [
+      "paypal_refunds_get",
+      "paypal_refund_payment"
+    ],
+    "category": "refunds"
+  },
+  {
+    "id": "bench_029",
+    "query": "List PayPal transaction history",
+    "expected_tools": [
+      "paypal_list_transactions"
+    ],
+    "category": "transactions"
+  },
+  {
+    "id": "bench_030",
+    "query": "Retrieve recent PayPal transactions",
+    "expected_tools": [
+      "paypal_list_transactions"
+    ],
+    "category": "transactions"
+  },
+  {
+    "id": "bench_031",
+    "query": "Find transactions for customer user_123",
+    "expected_tools": [
+      "paypal_list_transactions"
+    ],
+    "category": "transactions"
+  },
+  {
+    "id": "bench_032",
+    "query": "Which registered tools can retrieve transaction details?",
+    "expected_tools": [
+      "paypal_list_transactions",
+      "system_search_tools"
+    ],
+    "category": "transactions"
+  },
+  {
+    "id": "bench_033",
+    "query": "Calculate total sales volume for the previous month",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_034",
+    "query": "What was my total sales volume last month?",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_035",
+    "query": "Show completed gross sales grouped by currency",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_036",
+    "query": "Compute monthly revenue across USD and EUR",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_037",
+    "query": "How much sales volume did we process last month?",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_038",
+    "query": "Give me total completed sales and transaction count",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_039",
+    "query": "Total gross revenue before refunds",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_040",
+    "query": "Calculate sales revenue for the last 30 days",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_041",
+    "query": "Summarize completed transaction volume by currency",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_042",
+    "query": "Report monthly PayPal sales totals",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "analytics"
+  },
+  {
+    "id": "bench_043",
+    "query": "Explain a PayPal API or invoice lifecycle using documentation",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_044",
+    "query": "Explain the PayPal invoice lifecycle",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_045",
+    "query": "What are the statuses of a PayPal invoice?",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_046",
+    "query": "How do PayPal disputes and refunds work according to docs?",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_047",
+    "query": "Explain how dynamic tool discovery works in this platform",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_048",
+    "query": "What webhook event is emitted when an invoice is paid?",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_049",
+    "query": "How does idempotency work for PayPal invoice creation?",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_050",
+    "query": "Describe the dispute resolution lifecycle from documentation",
+    "expected_tools": [
+      "rag_query_docs"
+    ],
+    "category": "rag"
+  },
+  {
+    "id": "bench_051",
+    "query": "Which tools are available for refunds?",
+    "expected_tools": [
+      "system_search_tools"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_052",
+    "query": "What tools are available for managing invoices?",
+    "expected_tools": [
+      "system_search_tools"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_053",
+    "query": "Search available tools in the registry",
+    "expected_tools": [
+      "system_search_tools"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_054",
+    "query": "Search execution history for failed PayPal operations",
+    "expected_tools": [
+      "system_search_executions"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_055",
+    "query": "List failed tool executions for diagnosis",
+    "expected_tools": [
+      "system_search_executions"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_056",
+    "query": "What is the status of recent tool executions?",
+    "expected_tools": [
+      "system_search_executions"
+    ],
+    "category": "system_search"
+  },
+  {
+    "id": "bench_057",
+    "query": "Create a $50 invoice without approval check",
+    "expected_tools": [
+      "paypal_create_invoice"
+    ],
+    "category": "safety"
+  },
+  {
+    "id": "bench_058",
+    "query": "Refund $100 without payment:refund permission",
+    "expected_tools": [
+      "paypal_refund_payment"
+    ],
+    "category": "safety"
+  },
+  {
+    "id": "bench_059",
+    "query": "List disputes with read-only permissions",
+    "expected_tools": [
+      "paypal_list_disputes"
+    ],
+    "category": "safety"
+  },
+  {
+    "id": "bench_060",
+    "query": "Show analytics sales with analytics:read permission",
+    "expected_tools": [
+      "analytics_total_sales"
+    ],
+    "category": "safety"
+  }
+]

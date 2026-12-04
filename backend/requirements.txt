@@ -33,7 +33,7 @@ numpy==2.2.1
 mcp==1.2.0
 
 # Observability & Evaluation
-langfuse==2.57.4
+langfuse==5.3.0
 ragas==0.2.9
 datasets==3.2.0
 
