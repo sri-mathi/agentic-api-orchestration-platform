@@ -85,10 +85,11 @@ IMPLEMENTED_HANDLERS: dict[tuple[str, str, str], dict[str, Any]] = {
 INTERNAL_PLATFORM_TOOLS: list[ToolDefinitionCreate] = [
     ToolDefinitionCreate(
         tool_id="analytics_total_sales",
-        name="Calculate Total Sales Volume",
+        name="Calculate Total Sales Volume and Monthly Revenue",
         description=(
-            "Calculates completed gross sales volume and transaction count grouped by currency "
-            "over a date range using deterministic parameterized PostgreSQL SQL."
+            "Calculates completed gross sales volume, monthly revenue, and transaction count "
+            "grouped by currency (USD, EUR, GBP) for last month, previous month, or last 30 days "
+            "using deterministic parameterized PostgreSQL SQL before refunds."
         ),
         service="analytics",
         category="analytics",
@@ -120,7 +121,9 @@ INTERNAL_PLATFORM_TOOLS: list[ToolDefinitionCreate] = [
         tool_id="rag_query_docs",
         name="Query PayPal & Platform Documentation (RAG)",
         description=(
-            "Answers documentation, API lifecycle, and operational questions using hybrid BM25 + "
+            "Answers documentation, guide, and lifecycle questions (PayPal invoice lifecycle, "
+            "invoice statuses DRAFT SENT PAID, webhooks emitted, idempotency, dispute resolution "
+            "lifecycle, refunds, and dynamic tool discovery architecture) using hybrid BM25 + "
             "vector retrieval and cross-encoder reranking with grounded citations."
         ),
         service="rag",

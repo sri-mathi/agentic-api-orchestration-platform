@@ -155,10 +155,10 @@ class DynamicToolDiscoveryService:
             )
 
         allowed_ids = set(allowed_map.keys())
-        bm25_hits = self.bm25.search(query, top_k=20, allowed_ids=allowed_ids, id_key="tool_id")
-        vector_hits = self.vector.search(query, top_k=20, allowed_ids=allowed_ids)
+        bm25_hits = self.bm25.search(query, top_k=30, allowed_ids=allowed_ids, id_key="tool_id")
+        vector_hits = self.vector.search(query, top_k=30, allowed_ids=allowed_ids)
 
-        # Merge & deduplicate by tool_id
+        # Merge & deduplicate by tool_id using Reciprocal Rank Fusion (RRF) + hybrid score
         merged_by_id: dict[str, dict[str, Any]] = {}
         for rank, item in enumerate(bm25_hits, start=1):
             tid = item["tool_id"]
@@ -182,14 +182,25 @@ class DynamicToolDiscoveryService:
                 }
 
         merged_list: list[dict[str, Any]] = []
+        max_rrf = 2.0 / 61.0
         for item in merged_by_id.values():
-            hybrid = 0.5 * float(item["bm25_score"]) + 0.5 * float(item["vector_score"])
+            rrf = 0.0
+            if "bm25_rank" in item:
+                rrf += 1.0 / (60.0 + item["bm25_rank"])
+            if "vector_rank" in item:
+                rrf += 1.0 / (60.0 + item["vector_rank"])
+            rrf_norm = rrf / max_rrf
+            hybrid = (
+                0.4 * float(item["bm25_score"])
+                + 0.4 * float(item["vector_score"])
+                + 0.2 * rrf_norm
+            )
             item["hybrid_score"] = round(hybrid, 4)
             merged_list.append(item)
         merged_list.sort(key=lambda x: x["hybrid_score"], reverse=True)
 
-        # Cross-encoder reranking on top 20 merged candidates
-        reranked = self.reranker.rerank(query, merged_list[:20], text_key="search_text", top_k=k)
+        # Cross-encoder reranking on top 30 merged candidates
+        reranked = self.reranker.rerank(query, merged_list[:30], text_key="search_text", top_k=k)
 
         # Broaden if confidence below threshold and category/service filters were restrictive
         max_score = reranked[0]["rerank_score"] if reranked else 0.0
